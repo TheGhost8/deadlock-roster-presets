@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -57,18 +58,48 @@ var ids = regexp.MustCompile(`^[1-9][0-9]{0,4}$`)
 var title = regexp.MustCompile(`^[a-zA-Zа-яА-ЯёЁ0-9 ._+&-]{1,20}$`)
 
 func presets(raw []byte) ([]byte, error) {
-	var slots map[string][][]string
-	if err := json.Unmarshal(bytes.TrimPrefix(raw, []byte{0xef, 0xbb, 0xbf}), &slots); err != nil {
+	var parts map[string]json.RawMessage
+	if err := json.Unmarshal(bytes.TrimPrefix(raw, []byte{0xef, 0xbb, 0xbf}), &parts); err != nil {
 		return nil, err
 	}
-	if len(slots) != 3 {
+	// Snapshot rows contain wins and games, optionally followed by the 11
+	// nullable metrics in selection.js. The editor omits player IDs and matches.
+	output := map[string]any{}
+	if snapshot, ok := parts["stats"]; ok {
+		var stats map[string]map[string][]*float64
+		if err := json.Unmarshal(snapshot, &stats); err != nil || stats == nil {
+			return nil, errors.New("invalid stats")
+		}
+		for mode, rows := range stats {
+			if (mode != "std" && mode != "rank" && mode != "brawl") || rows == nil {
+				return nil, errors.New("invalid stats mode")
+			}
+			for id, pair := range rows {
+				if !ids.MatchString(id) || (len(pair) != 2 && len(pair) != 13) || pair[0] == nil || pair[1] == nil ||
+					math.Trunc(*pair[0]) != *pair[0] || math.Trunc(*pair[1]) != *pair[1] ||
+					*pair[1] < 1 || *pair[1] > 10000000 || *pair[0] < 0 || *pair[0] > *pair[1] {
+					return nil, fmt.Errorf("invalid stats for %s hero %s", mode, id)
+				}
+				for _, value := range pair[2:] {
+					if value != nil && *value < 0 {
+						return nil, fmt.Errorf("invalid metric for %s hero %s", mode, id)
+					}
+				}
+			}
+		}
+		output["stats"] = stats
+		delete(parts, "stats")
+	}
+	if len(parts) != 3 {
 		return nil, errors.New("expected std, rank and brawl")
 	}
 	for _, mode := range []string{"std", "rank", "brawl"} {
-		if len(slots[mode]) != 6 {
-			return nil, fmt.Errorf("%s: expected six presets", mode)
+		var entries [][]string
+		if err := json.Unmarshal(parts[mode], &entries); err != nil || entries == nil {
+			return nil, fmt.Errorf("%s: expected a preset list", mode)
 		}
-		for i, s := range slots[mode] {
+		output[mode] = entries
+		for i, s := range entries {
 			if len(s) != 4 || !title.MatchString(s[0]) || strings.TrimSpace(s[0]) == "" {
 				return nil, fmt.Errorf("%s %d: invalid slot or name", mode, i+1)
 			}
@@ -89,7 +120,7 @@ func presets(raw []byte) ([]byte, error) {
 			}
 		}
 	}
-	return json.Marshal(slots)
+	return json.Marshal(output)
 }
 
 func build(xml string, raw []byte) ([]byte, error) {
@@ -114,7 +145,15 @@ func build(xml string, raw []byte) ([]byte, error) {
 			if bytes.Count(src, []byte(marker)) != 1 {
 				return nil, errors.New("missing presets marker")
 			}
-			src = bytes.Replace(src, []byte(marker), data, 1)
+			engine, err := source.ReadFile("panorama/scripts/selection.js")
+			if err != nil {
+				return nil, err
+			}
+			online, err := source.ReadFile("panorama/scripts/online.js")
+			if err != nil {
+				return nil, err
+			}
+			src = append(append(engine, online...), bytes.Replace(src, []byte(marker), data, 1)...)
 		}
 		compiled, err := panorama.Compile("rosters", name, src, nil)
 		if err != nil {

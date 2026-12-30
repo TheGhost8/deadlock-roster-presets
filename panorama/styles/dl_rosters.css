@@ -13,6 +13,8 @@
 #DLRPBody {
     flow-children: down;
     width: 798px;
+    max-height: 935px;
+    overflow: squish scroll;
     padding: 18px 20px;
     background-color: #111c1bfc;
     border: 1px solid #536e61;
@@ -31,9 +33,9 @@
     border: 1px solid #486057;
     border-radius: 4px;
     height: 40px;
-    min-width: 90px;
+    min-width: 36px;
     margin-right: 6px;
-    padding: 0px 14px;
+    padding: 0px 11px;
 }
 #DLRP .RPButton Label {
     horizontal-align: center;
@@ -52,21 +54,23 @@
 }
 #DLRP #DLRPToggle:hover { background-color: #395c4f; }
 #DLRP #RPTitle { font-family: oracle; font-size: 30px; width: 305px; }
-#RPSlots { margin-top: 16px; }
-#DLRP #RPSlots .RPButton { width: 120px; padding: 0px 5px; }
+#RPNavigation { margin-top: 16px; }
+#DLRP #RPSlots .RPButton { width: 130px; padding: 0px 5px; }
 #RPSummary {
     width: 100%;
+    max-height: 238px;
+    overflow: squish scroll;
     margin: 14px 0px;
     flow-children: down;
     background-color: #0c1514;
     padding: 10px 14px;
 }
-#DLRP #RPSummary Label { max-height: 78px; margin: 3px 0px; }
+#DLRP #RPSummary Label { width: 100%; margin: 3px 0px; }
 #DLRP #RPHigh { color: #d8b7ff; }
 #DLRP #RPPreferred { color: #f3cb76; }
 #DLRP #RPNormal { color: #a4e2bf; }
 #DLRP #RPName {
-    width: 230px;
+    width: 194px;
     height: 40px;
     margin-right: 10px;
     padding: 6px 10px;
@@ -74,4 +78,50 @@
     border: 1px solid #597267;
 }
 #DLRP #RPStatus { margin: 12px 0px; min-height: 48px; color: #f0d7aa; }
-#DLRP #RPStorage { margin-top: 12px; color: #b0c5ba; font-size: 16px; }
+#DLRP #RPPrev, #DLRP #RPNext { width: 40px; }
+#DLRP #RPPage { margin-left: 12px; color: #b0c5ba; }
+#DLRP #RPDelete Label { color: #ffb5a8; }
+#DLRP #RPDelete.Confirm { background-color: #783531; }
+#DLRP #RPStatsBody { flow-children: down; width: 100%; margin-top: 12px; visibility: collapse; }
+#DLRP #RPStatsBody.Expanded { visibility: visible; }
+#DLRP #RPStatsInfo { color: #b0c5ba; font-size: 17px; margin-top: 8px; }
+#DLRP .RPNumber {
+    height: 40px;
+    width: 66px;
+    padding: 6px;
+    margin: 0px 10px;
+    color: #eee7d8;
+    font-size: 19px;
+    background-color: #0c1514;
+    border: 1px solid #597267;
+}
+#DLRP .RPButton:disabled { opacity: 0.4; }
+
+#DLRP #RPCategories .RPButton { width: 118px; padding: 0px 4px; }
+#DLRP #RPChooser { margin: 8px 0px; }
+#DLRP #RPRule { width: 538px; }
+#DLRP #RPGenerate { width: 194px; background-color: #366250; }
+#DLRP #RPGenerate:hover { background-color: #498469; }
+#DLRP #RPChoices {
+    flow-children: down;
+    width: 100%;
+    max-height: 172px;
+    overflow: squish scroll;
+    margin-bottom: 6px;
+}
+#DLRP #RPChoices .RPButton { width: 97%; margin-bottom: 2px; }
+#DLRP #RPStatsBody Label { font-size: 17px; }
+#DLRP #RPMin, #DLRP #RPTarget { width: 94px; }
+
+#DLRP #RPLocalUser { visibility: collapse; }
+#DLRP #RPBridge { width: 2px; height: 2px; opacity: 0.01; }
+#DLRP #RPAccount { width: 195px; }
+#DLRP #RPSync { margin-top: 8px; }
+#DLRP #RPStorage { width: 508px; font-size: 16px; color: #b0c5ba; }
+#DLRP #RPRebuild { width: 226px; height: 33px; }
+#DLRP #RPRebuild Label { font-size: 17px; }
+#DLRP #RPDataInfo { width: 100%; margin: 6px 0px 10px 0px; color: #b0c5ba; }
+#DLRP #RPStatsInfo { width: 100%; }
+#DLRP #RPStatsBody #RPDataInfo { font-size: 16px; }
+#DLRP #RPStatsBody #RPData .RPButton { padding: 0px 8px; }
+#DLRP #RPData { width: 100%; }

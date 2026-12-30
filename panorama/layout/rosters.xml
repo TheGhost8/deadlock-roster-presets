@@ -2,12 +2,18 @@
     <Panel id="DLRPToggle" class="RPButton" onactivate="DLRPToggleMenu()">
         <Label text="Наборы героев" hittest="false" />
     </Panel>
+    <CitadelUserName id="RPLocalUser" accountid="local" hittest="false" />
     <Panel id="DLRPBody">
         <Panel class="RPRow">
-            <Label id="RPTitle" text="Наборы · тест 2" />
+            <Label id="RPTitle" text="Наборы героев" />
             <Panel id="RPModes" class="RPRow" />
         </Panel>
-        <Panel id="RPSlots" class="RPRow" />
+        <Panel id="RPNavigation" class="RPRow">
+            <Panel id="RPPrev" class="RPButton"><Label text="‹" hittest="false" /></Panel>
+            <Panel id="RPSlots" class="RPRow" />
+            <Panel id="RPNext" class="RPButton"><Label text="›" hittest="false" /></Panel>
+            <Panel id="RPAdd" class="RPButton"><Label text="+ Набор" hittest="false" /></Panel>
+        </Panel>
         <Panel id="RPSummary">
             <Label id="RPHigh" />
             <Label id="RPPreferred" />
@@ -15,17 +21,60 @@
         </Panel>
         <Panel class="RPRow">
             <TextEntry id="RPName" maxchars="20" />
+            <Panel id="RPRename" class="RPButton"><Label text="Переименовать" hittest="false" /></Panel>
             <Panel id="RPSave" class="RPButton"><Label text="Сохранить текущий" hittest="false" /></Panel>
-            <Panel id="RPCompare" class="RPButton"><Label text="Сверить" hittest="false" /></Panel>
             <Panel id="RPApply" class="RPButton"><Label text="Применить" hittest="false" /></Panel>
         </Panel>
         <Label id="RPStatus" />
         <Panel class="RPRow">
-            <Panel id="RPStep" class="RPButton"><Label text="Один шаг" hittest="false" /></Panel>
-            <Panel id="RPExport" class="RPButton"><Label text="Копировать JSON" hittest="false" /></Panel>
-            <Panel id="RPCommands" class="RPButton"><Label text="Копировать CFG" hittest="false" /></Panel>
-            <Panel id="RPCheck" class="RPButton"><Label text="Проверка в F7" hittest="false" /></Panel>
+            <Panel id="RPStats" class="RPButton"><Label text="Конструктор" hittest="false" /></Panel>
+            <Panel id="RPExport" class="RPButton"><Label text="Экспорт наборов" hittest="false" /></Panel>
+            <Panel id="RPDelete" class="RPButton"><Label id="RPDeleteText" text="Удалить" hittest="false" /></Panel>
+            <Label id="RPPage" />
         </Panel>
-        <Label id="RPStorage" />
+        <Panel id="RPSync" class="RPRow">
+            <Label id="RPStorage" />
+            <Panel id="RPRebuild" class="RPButton"><Label text="Пересчитать набор" hittest="false" /></Panel>
+        </Panel>
+        <Panel id="RPStatsBody">
+            <Panel id="RPData" class="RPRow">
+                <Label text="Код друга" />
+                <TextEntry id="RPAccount" class="RPNumber" maxchars="17" />
+                <Panel id="RPRefresh" class="RPButton"><Label text="Обновить статистику" hittest="false" /></Panel>
+                <Panel id="RPForget" class="RPButton"><Label text="Убрать данные" hittest="false" /></Panel>
+            </Panel>
+            <Label id="RPDataInfo" />
+            <Panel id="RPCategories" class="RPRow" />
+            <Panel id="RPChooser" class="RPRow">
+                <Panel id="RPRule" class="RPButton"><Label id="RPRuleName" hittest="false" /></Panel>
+                <Panel id="RPGenerate" class="RPButton"><Label text="Создать набор" hittest="false" /></Panel>
+            </Panel>
+            <Panel id="RPChoices" />
+            <Panel class="RPRow">
+                <Panel id="RPCountField" class="RPRow">
+                    <Label id="RPCountLabel" />
+                    <TextEntry id="RPCount" maxchars="2" class="RPNumber" />
+                </Panel>
+                <Panel id="RPMinField" class="RPRow">
+                    <Label id="RPMinLabel" />
+                    <TextEntry id="RPMin" maxchars="8" class="RPNumber" />
+                </Panel>
+                <Panel id="RPTargetField" class="RPRow">
+                    <Label id="RPTargetLabel" />
+                    <TextEntry id="RPTarget" maxchars="8" class="RPNumber" />
+                </Panel>
+                <Panel id="RPRateField" class="RPRow">
+                    <Label id="RPRateLabel" />
+                    <TextEntry id="RPRate" maxchars="3" class="RPNumber" />
+                </Panel>
+                <Panel id="RPDaysField" class="RPRow">
+                    <Label id="RPDaysLabel" />
+                    <TextEntry id="RPDays" maxchars="5" class="RPNumber" />
+                </Panel>
+                <Panel id="RPRole" class="RPButton"><Label id="RPRoleName" hittest="false" /></Panel>
+                <Panel id="RPLevel" class="RPButton"><Label id="RPLevelName" hittest="false" /></Panel>
+            </Panel>
+            <Label id="RPStatsInfo" />
+        </Panel>
     </Panel>
 </Panel>

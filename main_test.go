@@ -67,7 +67,7 @@ func TestBuild(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, part := range []string{"CitadelRosterSelectConfirm()", "CitadelRosterSelectCancel()", "dl_rosters.vcss", "dl_rosters.vjs", "DLRPToggleMenu()", `id="RosterHeroes"`} {
+	for _, part := range []string{"CitadelRosterSelectConfirm()", "CitadelRosterSelectCancel()", "dl_rosters.vcss", "dl_rosters.vjs", "DLRPToggleMenu()", `id="RosterHeroes"`, `id="RPRefresh"`, `id="RPRebuild"`, `id="RPLocalUser"`} {
 		if strings.Count(result, part) != max(1, strings.Count(xml, part)) {
 			t.Errorf("missing or duplicate %q", part)
 		}
@@ -75,6 +75,11 @@ func TestBuild(t *testing.T) {
 	js, err := generated.ReadFile("panorama/scripts/dl_rosters.vjs_c")
 	if err != nil || bytes.Contains(js, []byte(marker)) || !bytes.Contains(js, []byte("Стрелки")) {
 		t.Fatal("missing default presets", err)
+	}
+	for _, part := range []string{"DLRPSelection", "DLRPOnline", "https://theghost8.github.io/deadlock-roster-presets/bridge.html", "HTMLTitle", "CitadelHTMLPanel"} {
+		if !bytes.Contains(js, []byte(part)) {
+			t.Errorf("missing JS: %s", part)
+		}
 	}
 	t.Logf("layout %d bytes, compiled mod %v", len(result), generated.Names())
 }
@@ -92,6 +97,39 @@ func TestGuards(t *testing.T) {
 		changed := strings.Replace(string(raw), `"1"`, `"`+id+`"`, 1)
 		if _, err := presets([]byte(changed)); err == nil {
 			t.Errorf("accepted %q", id)
+		}
+	}
+}
+
+func TestVariableSlotsAndStats(t *testing.T) {
+	for _, count := range []int{0, 1, 6, 75} {
+		list := strings.Repeat(`["test","1,7,13","",""],`, count)
+		raw := `{"std":[` + strings.TrimSuffix(list, ",") + `],"rank":[],"brawl":[],"stats":{"std":{"1":[0,15]}}}`
+		if _, err := build(sample, []byte(raw)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, raw := range []string{`{"std":[],"rank":[]}`, `{"std":null,"rank":[],"brawl":[]}`, `{"std":[],"rank":[],"brawl":[],"stats":{"std":{"1":[15,5]}}}`, `{"std":[],"rank":[],"brawl":[],"stats":{"account_id":42}}`} {
+		if _, err := presets([]byte(raw)); err == nil {
+			t.Fatal("accepted", raw)
+		}
+	}
+}
+
+func TestExtendedStats(t *testing.T) {
+	jsonFor := func(row string) []byte {
+		return []byte("{\"std\":[],\"rank\":[],\"brawl\":[],\"stats\":{\"std\":{\"1\":" + row + "}}}")
+	}
+	row := "[2,6,null,null,1,2,1,100.5,null,null,null,null,1]"
+	if raw, err := presets(jsonFor(row)); err != nil || !bytes.Contains(raw, []byte(row)) {
+		t.Fatal("extended metrics lost", err)
+	}
+	if _, err := build(sample, jsonFor(row)); err != nil {
+		t.Fatal(err)
+	}
+	for _, bad := range []string{"[1,2,3]", "[0.5,2]", "[1,null]", "[1,2.1]", strings.Replace(row, "100.5", "-1", 1), strings.Replace(row, "100.5", "{}", 1)} {
+		if _, err := presets(jsonFor(bad)); err == nil {
+			t.Fatalf("accepted %s", bad)
 		}
 	}
 }

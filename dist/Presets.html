@@ -25,15 +25,54 @@ code,pre{color:#a1e2c6;overflow-wrap:anywhere;white-space:pre-wrap}pre{padding:1
 aside button{width:100%;margin:4px 0}aside p,footer,details{font-size:13px}summary{cursor:pointer}details{margin-top:16px}footer{margin-top:18px;border-top:1px solid #34413f;padding:12px 0;color:#b5c2bc}
 #hint{color:#f3cf86}#clear{font-size:13px;padding:6px 12px}a{color:#a1e2c6}
 @media(max-width:850px){main{grid-template-columns:1fr}aside{position:static}body{padding:20px 14px}#grid{grid-template-columns:repeat(auto-fit,minmax(142px,1fr))}}
+nav{max-height:180px;overflow:auto}
+#stats{border:1px solid #425151;border-radius:8px;padding:12px 16px;margin:12px 0 24px}
+#stats summary{font-weight:bold;color:#a1e2c6;font-size:16px}
+#stats .row{justify-content:flex-start;margin:12px 0}
+#stats input[type=number]{width:90px}
+#statsResult,#builderResult{color:#f3cf86}
+#stats select{max-width:100%}
+#stats label{max-width:100%}
+#generate{background:#366250;font-weight:600}
+#stats [hidden]{display:none}
+#stats details{border-top:1px solid #425151;padding-top:12px}
+#stats details summary{font-size:14px}
+#export{color:#a1e2c6}
 </style>
 <header><div><div class="rubric">DEADLOCK &nbsp; / &nbsp; ROSTER PRESETS</div><h1>Наборы героев</h1></div>
 <select id="mode" aria-label="Режим"><option value="std">Обычный матч</option><option value="rank">Рейтинговый матч</option><option value="brawl">Уличная драка</option></select></header>
 <nav id="tabs" aria-label="Слоты"></nav>
 <div class="row" style="margin-bottom:20px">
-<label>Название <input id="title" maxlength="20"></label>
+<div><label>Название <input id="title" maxlength="20"></label>
+<button id="add">+ Набор</button> <button id="remove">Удалить</button></div>
 <div><button id="import">Загрузить JSON</button>
 <input id="file" type="file" accept=".json" hidden>
 <button id="export">Скачать presets.json</button></div></div>
+<details id="stats">
+<summary>Конструктор наборов</summary>
+<div class="row">
+<select id="category" aria-label="Категория"></select>
+<select id="rule" aria-label="Правило подбора"></select>
+</div>
+<div class="row">
+<label id="countField">Героев <input id="countHeroes" type="number" value="5" min="3" max="44"></label>
+<label id="minField">Мин. игр <input id="minGames" type="number" value="1" min="1"></label>
+<label id="targetField"><span id="targetLabel">Цель</span> <input id="target" type="number" value="15" min="1"></label>
+<label id="rateField">Винрейт % <input id="rate" type="number" value="50" min="0" max="100"></label>
+<label id="daysField">Дней <input id="days" type="number" value="30" min="1"></label>
+<label id="roleField">Роль <select id="role"></select></label>
+<label id="levelField">Сложность <select id="level"></select></label>
+<button id="generate">Создать набор</button>
+</div>
+<p id="builderInfo"></p><p id="builderResult" role="status"></p>
+<details id="provider"><summary>Личная статистика · загрузить или удалить</summary>
+<p>Выбери режим вверху страницы. По кнопке «Загрузить статистику» браузер отправит ID и режим на сторонний сервис <a href="https://api.deadlock-api.com/" target="_blank" rel="noreferrer">Deadlock API</a>. Вход в Steam не нужен. История может быть неполной.</p>
+<div class="row"><label>SteamID64 или Account ID <input id="account" type="text" inputmode="numeric" autocomplete="off" placeholder="Числовой ID"></label>
+<button id="fetchStats">Загрузить статистику</button><button id="forgetStats">Убрать статистику режима</button></div>
+<p id="statsResult" role="status"></p>
+<p>В JSON сохранятся показатели по героям, без ID игрока и списка матчей. Для подбора в игре скачай presets.json и пересобери VPK. Состав обновляется только при создании нового набора.</p>
+</details>
+</details>
 <main><section><div class="row"><h2>Выбор героев</h2><button id="clear">Очистить набор</button></div>
 <p>ЛКМ меняет приоритет по кругу, ПКМ — в обратную сторону.</p>
 <div id="grid"></div><p id="storage"></p></section>
@@ -45,22 +84,268 @@ aside button{width:100%;margin:4px 0}aside p,footer,details{font-size:13px}summa
 <p>Перед первым применением запиши исходный выбор и приоритеты. Набор отключает случайный выбор и сохраняет действующие исключения. Проверь, что среди выбранных нет исключённых героев.</p>
 <p>Помести скачанный файл в <code>Deadlock\game\citadel\cfg</code>. В убежище закрой выбор героев, нажми F7 и введи <code id="exec"></code>. Либо вставь скопированные команды без файла.</p>
 <p>В тесте обычного режима выбор из CFG появился после перезапуска Deadlock. До поиска матча проверь карточки и приоритеты.</p></aside></main>
-<footer>Файл presets.json содержит все 18 слотов. Положи его рядом с BuildRoster.exe до сборки VPK. &nbsp; · &nbsp; <a href="https://deadlock.wiki/Module:HeroesByRelease">ID героев</a> &nbsp; · &nbsp; <a href="https://deadlockconfig.com/docs/cvars/">Консольные переменные</a></footer>
+<footer>Файл presets.json содержит все наборы и загруженную статистику. Положи его рядом с BuildRoster.exe до сборки VPK. &nbsp; · &nbsp; <a href="https://deadlock.wiki/Module:HeroesByRelease">ID героев</a> &nbsp; · &nbsp; <a href="https://deadlockconfig.com/docs/cvars/">Консольные переменные</a></footer>
 <script>
 'use strict';
+// BEGIN DLRP_SELECTION
+// Shared by Panorama and the offline editor. No network or UI access.
+var DLRPSelection = (function () {
+    "use strict";
+    // heroes.vdata: class, complexity, speed, sprint bonus, stamina, health, regen.
+    const heroes = {
+        1: ["Mystic", 1, 6.7, 1.6, 3, 785.0, 2.0], // Infernus
+        2: ["Mystic", 1, 6.7, 1.8, 3, 695.0, 1.0], // Seven
+        3: ["Marksman", 1, 7.9, 1.6, 2, 715.0, 2.0], // Vindicta
+        4: ["Mystic", 2, 6.3, 2.4, 3, 830.0, 1.0], // Lady Geist
+        6: ["Brawler", 1, 6.4, 1.6, 3, 760.0, 1.5], // Abrams
+        7: ["Marksman", 1, 6.8, 1.2, 3, 695.0, 1.0], // Wraith
+        8: ["Mystic", 1, 6.7, 1.6, 2, 740.0, 2], // McGinnis
+        10: ["Marksman", 3, 6.7, 1.6, 3, 695.0, 1.0], // Paradox
+        11: ["Healer", 2, 6.7, 1.6, 3, 830.0, 1.75], // Dynamo
+        12: ["Healer", 2, 6.5, 1.1, 3, 830.0, 1.0], // Kelvin
+        13: ["Assassin", 1, 8.2, 1.6, 3, 695.0, 2.0], // Haze
+        14: ["Marksman", 3, 8.2, 1.6, 2, 740.0, 2.0], // Holliday
+        15: ["Brawler", 2, 6.45, 4.0, 3, 830.0, 2.5], // Bebop
+        16: ["Assassin", 2, 6.8, 1.6, 3, 695.0, 2.0], // Calico
+        17: ["Mystic", 2, 6.3, 1.6, 4, 740.0, 1.5], // Grey Talon
+        18: ["Brawler", 3, 8.0, 1.6, 3, 880.0, 1.0], // Mo & Krill
+        19: ["Brawler", 3, 6.5, 1.6, 3, 785.0, 2.0], // Shiv
+        20: ["Healer", 3, 7.2, 1.6, 4, 715.0, 2.0], // Ivy
+        25: ["Brawler", 2, 6.3, 1.6, 3, 765.0, 2.0], // Warden
+        27: ["Assassin", 3, 8.2, 1.6, 3, 695.0, 1.0], // Yamato
+        31: ["Assassin", 3, 7.2, 2.1, 3, 740.0, 2.0], // Lash
+        35: ["Brawler", 2, 7.2, 1.6, 3, 740.0, 2.0], // Viscous
+        50: ["Assassin", 2, 7.2, 1.6, 3, 740.0, 1.0], // Pocket
+        52: ["Assassin", 2, 7.0, 1.6, 3, 695.0, 1.5], // Mirage
+        58: ["Assassin", 1, 6.9, 1.6, 4, 740.0, 2.0], // Vyper
+        60: ["Mystic", 4, 7.2, 1.6, 3, 695.0, 1.0], // Sinclair
+        63: ["Mystic", 3, 6.5, 1.6, 2.0, 630.0, 1.5], // Mina
+        64: ["Assassin", 3, 6.9, 1.6, 3, 715.0, 3.5], // Drifter
+        65: ["Marksman", 2, 6.4, 1.0, 3, 775.0, 2.0], // Venator
+        66: ["Brawler", 2, 6.3, 1.1, 3, 760.0, 1.5], // Victor
+        67: ["Healer", 1, 6.9, 3.5, 3, 650.0, 2.0], // Paige
+        69: ["Mystic", 1, 7.9, 1.6, 3, 715.0, 1.0], // The Doorman
+        72: ["Brawler", 3, 7.0, 1.6, 3, 775.0, 2.0], // Billy
+        76: ["Mystic", 2, 6.5, 2.2, 2.0, 695.0, 1.0], // Graves
+        77: ["Assassin", 2, 7.2, 1.6, 3, 730.0, 1.0], // Apollo
+        78: ["Marksman", 2, 6.4, 1.6, 3.0, 695.0, 3.25], // Deadman Danny
+        79: ["Healer", 3, 7.2, 4.0, 3.0, 650.0, 2.0], // Rem
+        80: ["Brawler", 1, 6.7, 2.5, 2, 785.0, 3], // Silver
+        81: ["Mystic", 2, 6.2, 1.6, 4, 655.0, 1], // Celeste
+        84: ["Brawler", 3, 6.8, 1.6, 3, 760, 2.0], // Rat King
+        85: ["Mystic", 1, 6.7, 3.25, 2, 740.0, 2.0], // Solomon
+        86: ["Mystic", 1, 6.9, 2.5, 3.0, 675.0, 2.0], // Violet
+        87: ["Healer", 1, 6.8, 2.5, 3, 695, 0], // Nurse Harrow
+        88: ["Mystic", 1, 6.4, 1.6, 2, 740.0, 2.5], // Baba
+    };
+    const roles = {Marksman:"Стрелок", Brawler:"Боец", Mystic:"Мистик", Healer:"Целитель", Assassin:"Убийца"};
+    const levels = {1:"Легко", 2:"Средне", 3:"Сложно (3–4)"};
+    // Newest first. Earlier heroes share the first playtest date.
+    const releases = [87,86,78,85,88,84,77,81,65,80,76,79,66,64,67,69,72,63,14,16,58,60,52,19,35];
+    // Curated play styles, not class membership or live build recommendations.
+    const styles = {
+        77:[3,7,13,58,52,14,65,78,1,20,25,10],
+        78:[2,4,17,50,31,15,1,60,63,69,76,81,85,86,88],
+        79:[6,72,77,18,19,27,64,80,16,84],
+        82:[11,18,15,12,31,35,6,25,10,14,69,20],
+        83:[11,12,8,79,87,35,20,67]
+    };
+    // Stable JSON order. The original two-element snapshot is still valid.
+    const metrics = ["wins","matches_played","last_played","time_played","kills","deaths","assists",
+        "damage_per_min","networth_per_min","accuracy","obj_damage_per_min","total_player_damage_taken","mvp"];
+    function valid(row) {
+        return Array.isArray(row) && (row.length === 2 || row.length === metrics.length) &&
+            Number.isInteger(row[0]) && Number.isInteger(row[1]) && row[1] >= 1 && row[1] <= 10000000 &&
+            row[0] <= row[1] && row.every(v => v === null || (Number.isFinite(v) && v >= 0));
+    }
+    function snapshot(raw) {
+        const row = metrics.map(key => {
+            const value = key === "mvp" ? (raw.mvp_rated_matches > 0 && Array.isArray(raw.mvp_rank_counts)
+                ? raw.mvp_rank_counts[0] : null) : raw[key];
+            if (key === "last_played" && !value) return null;
+            return Number.isFinite(value) && value >= 0 ? value : null;
+        });
+        return row.slice(2).every(v => v === null) ? row.slice(0, 2) : row;
+    }
+    const categories = [], rules = {};
+    function group(title) {
+        categories.push({title, ids:[]});
+    }
+    // Smaller scores come first. A null score excludes the hero.
+    function rule(id, label, score, fields = "", needs = "", name = label) {
+        const inputs = fields ? fields.split(" ") : [];
+        if (!inputs.includes("all")) inputs.unshift("count");
+        categories[categories.length - 1].ids.push(id);
+        rules[id] = {id, label, score, inputs, needs:needs ? needs.split(" ") : [], name};
+    }
+    function stat(id, label, score, fields = "", needs = "", name = label) {
+        rule(id, label, score, fields ? "min " + fields : "min", needs, name);
+    }
+    group("Результаты");
+    stat(1, "Меньше побед", h => h.wins);
+    stat(2, "Больше побед", h => -h.wins);
+    stat(3, "Меньше поражений", h => h.losses);
+    stat(4, "Больше поражений", h => -h.losses);
+    stat(5, "Меньше матчей", h => h.games);
+    stat(6, "Больше матчей", h => -h.games);
+    stat(7, "Топ по винрейту", h => -h.rate, "", "", "Топ винрейта");
+    stat(8, "Низкий винрейт", h => h.rate);
+    stat(9, "Без побед", h => h.wins === 0 ? 0 : null);
+    stat(10, "Без поражений", h => h.losses === 0 ? 0 : null);
+    stat(12, "Давно не играл", h => h.last_played, "", "last_played");
+    stat(13, "Недавно играл", h => -h.last_played, "", "last_played");
+    stat(14, "Меньше времени в игре", h => h.time_played, "", "time_played", "Меньше времени");
+    stat(15, "Больше времени в игре", h => -h.time_played, "", "time_played", "Больше времени");
+
+    group("Бой");
+    stat(16, "Лучший KDA", h => -h.kda, "", "kills deaths assists");
+    stat(17, "Худший KDA", h => h.kda, "", "kills deaths assists");
+    stat(18, "Больше убийств за матч", h => -h.kills / h.games, "", "kills", "Больше убийств");
+    stat(19, "Меньше смертей за матч", h => h.deaths / h.games, "", "deaths", "Меньше смертей");
+    stat(20, "Больше ассистов за матч", h => -h.assists / h.games, "", "assists", "Больше ассистов");
+    stat(21, "Урон в минуту", h => -h.damage_per_min, "", "damage_per_min");
+    stat(22, "Души в минуту", h => -h.networth_per_min, "", "networth_per_min");
+    stat(23, "Выше точность", h => -h.accuracy, "", "accuracy");
+    stat(24, "Ниже точность", h => h.accuracy, "", "accuracy");
+    stat(25, "Урон по объектам в минуту", h => -h.obj_damage_per_min, "", "obj_damage_per_min", "Урон по объектам");
+    stat(26, "Больше полученного урона за всё время", h => -h.total_player_damage_taken, "", "total_player_damage_taken", "Полученный урон");
+    stat(27, "Больше MVP", h => -h.mvp, "", "mvp");
+
+    group("Цели");
+    stat(38, "Побед меньше цели — самые частые", (h,p) => h.wins < p.target ? -h.games : null, "target", "", "Побед меньше цели");
+    stat(39, "Матчей меньше цели", (h,p) => h.games < p.target ? h.games : null, "target", "", "Мало матчей");
+    stat(40, "Ближе к цели по победам", (h,p) => h.wins < p.target ? -h.wins : null, "target", "", "Почти у цели");
+    stat(41, "Дальше от цели по победам", (h,p) => h.wins < p.target ? h.wins : null, "target", "", "Далеко от цели");
+    stat(42, "Ближе к цели по матчам", (h,p) => h.games < p.target ? -h.games : null, "target", "", "Почти по матчам");
+    stat(43, "Винрейт ниже цели", (h,p) => h.rate < p.rate ? h.rate : null, "rate");
+    stat(44, "Винрейт выше цели", (h,p) => h.rate > p.rate ? -h.rate : null, "rate");
+    stat(45, "До цели по винрейту осталось меньше всего", (h,p) => h.rate < p.rate ? -h.rate : null, "rate", "", "Почти по винрейту");
+    stat(85, "Выше винрейт, меньше матчей", (h,p) => h.rate > p.rate && h.games < p.target ? -h.rate : null, "rate target", "", "Перспективные");
+    stat(86, "Ниже винрейт, больше матчей", (h,p) => h.rate < p.rate && h.games > p.target ? h.rate : null, "rate target", "", "На тренировку");
+    stat(87, "Высокий винрейт, давно не играл", (h,p) => h.rate > p.rate && h.last_played <= p.cutoff ? -h.rate : null, "rate days", "last_played", "Вернуть в игру");
+    stat(88, "Часто играл, но давно", (h,p) => h.last_played <= p.cutoff ? -h.games : null, "days", "last_played", "Старые любимцы");
+
+    group("Случайно");
+    rule(46, "Из всех героев", () => Math.random(), "", "", "Случайные");
+    rule(47, "Из открытого набора", (h,p) => p.source.has(h.id) ? Math.random() : null, "source", "", "Из набора");
+    stat(48, "Давно не играл", (h,p) => h.last_played <= p.cutoff ? Math.random() : null, "days", "last_played", "Забытые");
+    // Exponential sampling without replacement, weight = 1 / games.
+    stat(50, "Чаще выбирать редких", h => -Math.log(1 - Math.random()) * h.games, "", "", "Редкие");
+    stat(51, "Винрейт выше цели", (h,p) => h.rate > p.rate ? Math.random() : null, "rate", "", "Случайные выше");
+    stat(52, "Винрейт ниже цели", (h,p) => h.rate < p.rate ? Math.random() : null, "rate", "", "Случайные ниже");
+    stat(53, "Без побед", h => h.wins === 0 ? Math.random() : null, "", "", "Первые победы");
+    rule(54, "Из выбранной роли", (h,p) => h.info[0] === p.role ? Math.random() : null, "role", "", "Случайная роль");
+
+    group("Герои");
+    rule(75, "По роли", (h,p) => h.info[0] === p.role ? 0 : null, "role");
+    rule(76, "По сложности", (h,p) => Math.min(h.info[1],3) === Number(p.level) ? 0 : null, "level");
+    function style(id, name) {
+        rule(id, name, h => styles[id].includes(h.id) ? styles[id].indexOf(h.id) : null);
+    }
+    style(77, "Оружейный урон");
+    style(78, "Духовный урон");
+    style(79, "Ближний бой");
+    rule(80, "Мобильность", h => -(h.info[2] + h.info[3] + h.info[4]));
+    rule(81, "Живучесть", h => -(h.info[5] + 30 * h.info[6]));
+    style(82, "Контроль");
+    style(83, "Лечение команды");
+    rule(84, "Новые герои", h => releases.includes(h.id) ? releases.indexOf(h.id) : releases.length);
+
+    group("Наборы");
+    rule(93, "Все вне наборов режима", (h,p) => p.used.has(h.id) ? null : 0, "all", "", "Вне наборов");
+    rule(94, "Все кроме открытого набора", (h,p) => p.source.has(h.id) ? null : 0, "all source", "", "Остальные");
+    rule(95, "Собрать вручную", () => null, "all", "", "Набор");
+
+    const params = {
+        count:["Героев",5,3,Object.keys(heroes).length], min:["Мин. игр",1,1,10000000],
+        target:["Цель",15,1,10000000], rate:["Винрейт %",50,0,100], days:["Дней",30,1,99999]
+    };
+    function caption(id, field) {
+        if (field !== "target") return params[field][0];
+        return [38,40,41].includes(id) ? "Побед" : "Матчей";
+    }
+    function hasData(id, rows) {
+        const rule = rules[id];
+        return !rule.inputs.includes("min") || Object.values(rows).some(row =>
+            rule.needs.every(k => row[metrics.indexOf(k)] != null));
+    }
+    function hint(id, rows, title) {
+        const r = rules[id];
+        if (r.inputs.includes("min")) {
+            const values = Object.values(rows);
+            if (!values.length) return "Нужна статистика режима. Без неё доступны «Герои», «Наборы» и часть случайных правил.";
+            const known = values.filter(row => r.needs.every(k => row[metrics.indexOf(k)] != null)).length;
+            if (!known) return "Нет нужных показателей. Обнови статистику в Presets.html.";
+            const note = r.inputs.includes("days") ? "Дней с последней игры — не меньше указанного числа." :
+                [40,41,42,45].includes(id) ? "Учитываются только герои, которые ещё не достигли цели." :
+                "Учитываются только известные матчи.";
+            return "Есть данные для " + known + " из " + values.length + " героев. " + note;
+        }
+        if (r.inputs.includes("source")) return title ? "Открытый набор — «" + title + "»." : "Сначала открой набор.";
+        if (styles[id]) return "Авторская подборка по стилю игры. Порядок задан в моде.";
+        if (id === 80) return "Оценка по скорости, спринту и выносливости без способностей.";
+        if (id === 81) return "Оценка по стартовому здоровью и регенерации за 30 секунд.";
+        if (id === 95) return "Создай пустой набор и сохрани в него свой состав.";
+        return "Будет создан отдельный набор с обычным приоритетом.";
+    }
+    function pick(id, options, pool, rows, source, used) {
+        const r = rules[id];
+        if (id === 95) return {name:r.name, ids:[]};
+        const p = {role:options.role, level:options.level, source:new Set(source.map(Number)), used:new Set(used.map(Number))};
+        for (const field of r.inputs) {
+            if (!params[field]) continue;
+            const [, , low, high] = params[field], value = Number(options[field]);
+            if (String(options[field]).trim() === "" || !Number.isInteger(value) || value < low || value > high)
+                throw Error(caption(id,field) + " — целое число от " + low + " до " + high + ".");
+            p[field] = value;
+        }
+        if (r.inputs.includes("source") && !p.source.size) throw Error("Сначала открой непустой набор.");
+        if (p.days) p.cutoff = Math.floor(Date.now()/1000) - 86400*p.days;
+        const candidates = [];
+        let known = 0;
+        for (const key of pool) {
+            if (!heroes[key]) continue;
+            const h = {id:Number(key), info:heroes[key], games:0};
+            if (p.min) {
+                const row = rows[key];
+                if (!row) continue;
+                row.forEach((v,i) => h[metrics[i]] = v);
+                if (r.needs.some(k => h[k] == null)) continue;
+                known++;
+                h.games = h.matches_played;
+                if (h.games < p.min) continue;
+                h.losses = h.games - h.wins;
+                h.rate = 100 * h.wins / h.games;
+                h.kda = (h.kills + h.assists) / Math.max(1,h.deaths);
+            }
+            const score = r.score(h,p);
+            if (Number.isFinite(score)) candidates.push({key,score,games:h.games});
+        }
+        if (p.min && !known) throw Error("Нет нужных данных для доступных героев. Проверь статистику в Presets.html.");
+        if (candidates.length < (p.count || 3))
+            throw Error("Подходит героев: " + candidates.length + ". Нужно хотя бы " + (p.count || 3) + ". Измени условия.");
+        candidates.sort((a,b) => a.score - b.score || b.games - a.games || Number(a.key) - Number(b.key));
+        const ids = candidates.slice(0,p.count || candidates.length).map(c => String(c.key));
+        const name = id === 75 ? roles[p.role] : id === 76 ? ["","Лёгкие","Средние","Сложные"][p.level] : r.name;
+        return {name:name.slice(0,17).trim() + " " + ids.length, ids};
+    }
+    return {categories, rules, params, roles, levels, caption, valid, snapshot, pick, hint, hasData};
+})();
+// END DLRP_SELECTION
+const builder=DLRPSelection;
 const heroes={6:'Abrams',15:'Bebop',11:'Dynamo',17:'Grey Talon',13:'Haze',1:'Infernus',20:'Ivy',12:'Kelvin',4:'Lady Geist',31:'Lash',8:'McGinnis',18:'Mo & Krill',10:'Paradox',50:'Pocket',2:'Seven',3:'Vindicta',25:'Warden',7:'Wraith',27:'Yamato',35:'Viscous',19:'Shiv',52:'Mirage',16:'Calico',14:'Holliday',60:'Sinclair',58:'Vyper',63:'Mina',72:'Billy',69:'The Doorman',67:'Paige',64:'Drifter',66:'Victor',79:'Rem',76:'Graves',80:'Silver',65:'Venator',81:'Celeste',77:'Apollo',84:'Rat King',88:'Baba',85:'Solomon',78:'Deadman Danny',86:'Violet',87:'Nurse Harrow'};
 const byId=id=>document.getElementById(id), ids=Object.keys(heroes).sort((a,b)=>heroes[a].localeCompare(heroes[b],'en'));
 const modes={std:'citadel_hero_roster',rank:'citadel_ranked_hero_roster',brawl:'citadel_brawl_hero_roster'};
-const defaults=[{7:3,13:2,1:1},{6:3,18:2,31:1},{20:3,12:2,11:1},{},{},{}];
+const defaults=[{7:3,13:2,1:1},{6:3,18:2,31:1},{20:3,12:2,11:1}];
 const labels=['Вне набора','Обычный','Приоритет','Высокий приоритет'],marks=['−','✓','↑','↑↑'];
-const titles=['Стрелки','Танки','Поддержка','Набор 4','Набор 5','Набор 6'];
+const titles=['Стрелки','Танки','Поддержка'];
 const titleOK=s=>typeof s==='string' && s.trim() && /^[a-zA-Zа-яА-ЯёЁ0-9 ._+&-]{1,20}$/.test(s);
 const slots=Object.fromEntries(Object.keys(modes).map(m=>[m,defaults.map((d,i)=>[titles[i],{...d}])]));
 const storeKey='dlrp-all-v1';
 function parseFile(raw) {
  const result={};
  for(const m of Object.keys(modes)){
-  if(!Array.isArray(raw[m]) || raw[m].length!==6)throw Error('Нужно шесть слотов в каждом режиме.');
+  if(!Array.isArray(raw[m]))throw Error('Нет списка наборов режима '+m);
   result[m]=raw[m].map(s=>{
    if(!Array.isArray(s)||s.length!==4||!titleOK(s[0]))throw Error('Проверь названия слотов.');
    const p={};
@@ -74,6 +359,18 @@ function parseFile(raw) {
    return [s[0],p];
   });
  }
+ if(raw.stats){
+  result.stats={};
+  for(const m of Object.keys(modes)){
+   if(!raw.stats[m])continue;
+   const rows={};
+   for(const [id,pair] of Object.entries(raw.stats[m])){
+    if(!ids.includes(id)||!builder.valid(pair))throw Error('Проверь статистику героев.');
+    rows[id]=pair;
+   }
+   result.stats[m]=rows;
+  }
+ }
  return result;
 }
 function serialize(validate=false){
@@ -85,16 +382,29 @@ function serialize(validate=false){
    return [title,...[1,2,3].map(n=>selected.filter(id=>p[id]===n).join(','))];
   });
  }
+ if(slots.stats&&Object.keys(slots.stats).length)result.stats=slots.stats;
  return JSON.stringify(result,null,2);
 }
 let slot=0,mode='std',picks={},lines=[],name='';
 function load(){
- picks=slots[mode][slot][1];
- byId('title').value=slots[mode][slot][0];
+ slot=Math.min(slot,Math.max(0,slots[mode].length-1));
+ const selected=slots[mode][slot];
+ picks=selected?selected[1]:{};
+ byId('title').value=selected?selected[0]:'';
+ for(const key of ['remove','title','clear'])byId(key).disabled=!selected;
+ byId('tabs').replaceChildren();
+ slots[mode].forEach(([name],i)=>{
+  const btn=document.createElement('button');btn.textContent=name;
+  btn.classList.toggle('active',slot===i);
+  btn.setAttribute('aria-pressed',String(slot===i));
+  btn.onclick=()=>{slot=i;load()};
+  byId('tabs').append(btn);
+ });
+ showStats();
  render();
 }
 function save(){
- slots[mode][slot][1]=picks;
+ if(slots[mode][slot])slots[mode][slot][1]=picks;
  try{localStorage.setItem(storeKey,serialize());byId('storage').textContent='Наборы сохранены в браузере.'}
  catch{byId('storage').textContent='Хранилище браузера недоступно. Скачай JSON перед закрытием.'}
 }
@@ -108,31 +418,137 @@ byId('file').onchange=async e=>{
  const file=e.target.files[0];if(!file)return;
  try{
   const loaded=parseFile(JSON.parse(await file.text()));
-  if(confirm('Заменить все слоты редактора наборами из файла?')){Object.assign(slots,loaded);load();save()}
+  if(confirm('Заменить все слоты редактора наборами из файла?')){delete slots.stats;Object.assign(slots,loaded);request++;slot=0;load();save()}
  }catch(err){alert(err.message)}
  e.target.value='';
 };
 byId('export').onclick=()=>{try{download('presets.json',serialize(true))}catch(err){alert(err.message)}};
+let request=0;
+function add(name,p={}){
+ let title=name;
+ const taken=new Set(slots[mode].map(s=>s[0]));
+ for(let i=2;taken.has(title);i++)title=name.slice(0,19-String(i).length)+' '+i;
+ slot=slots[mode].push([title,p])-1;
+ load();save();
+}
+byId('add').onclick=()=>add('Набор '+(slots[mode].length+1));
+byId('remove').onclick=()=>{
+ if(confirm('Удалить набор «'+slots[mode][slot][0]+'»?')){
+  slots[mode].splice(slot,1);load();save();
+ }
+};
+function showStats(){
+ const size=Object.keys(slots.stats?.[mode]||{}).length;
+ byId('forgetStats').disabled=!size;
+ byId('statsResult').textContent=size?'Статистика режима загружена. Героев: '+size+'.':'Для этого режима пока нет статистики.';
+ showBuilder();
+}
+function accountID(value){
+ if(!/^[1-9][0-9]{0,16}$/.test(value))throw Error('Введи числовой SteamID64 или Account ID.');
+ let id=BigInt(value);
+ if(value.length===17)id-=76561197960265728n;
+ if(id<1n||id>4294967295n)throw Error('Проверь ID игрока.');
+ return Number(id);
+}
+function reduceStats(raw,id){
+ if(!Array.isArray(raw))throw Error('Неожиданный формат ответа.');
+ const rows={};
+ for(const r of raw){
+  if(r.account_id!==id||!Number.isInteger(r.hero_id)||!ids.includes(String(r.hero_id)))continue;
+  if(r.matches_played===0)continue;
+  const row=builder.snapshot(r);
+  if(!builder.valid(row)||rows[r.hero_id])throw Error('Некорректная статистика героя.');
+  rows[r.hero_id]=row;
+ }
+ if(!Object.keys(rows).length)throw Error('Матчи не найдены. Проверь ID и выбранный режим.');
+ return rows;
+}
+byId('fetchStats').onclick=async()=>{
+ const ticket=++request;
+ const params={std:'game_mode=normal&match_mode=unranked',rank:'game_mode=normal&match_mode=ranked',brawl:'game_mode=street_brawl'};
+ const feedback=byId('statsResult');
+ try{
+  const id=accountID(byId('account').value.trim());
+  feedback.textContent='Загружаю статистику…';
+  const response=await fetch('https://api.deadlock-api.com/v1/players/hero-stats?account_ids='+id+'&'+params[mode],
+     {credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(30000)});
+  if(!response.ok)throw Error('Deadlock API вернул HTTP '+response.status+'. Повтори позже.');
+  const rows=reduceStats(await response.json(),id);
+  if(ticket!==request)return;
+  if(!slots.stats)slots.stats={};
+  slots.stats[mode]=rows;save();showStats();render();
+ }catch(err){
+  if(ticket===request)feedback.textContent='Статистика не обновлена. '+err.message;
+ }
+};
+byId('forgetStats').onclick=()=>{
+ request++;
+ if(slots.stats)delete slots.stats[mode];
+ save();showStats();render();
+};
+function populate(select,entries){
+ select.replaceChildren();
+ for(const [key,text] of entries){
+  const option=document.createElement('option');
+  option.value=String(key);option.textContent=text;select.append(option);
+ }
+ select.value=String(entries[0][0]);
+}
+const controls={count:'countHeroes',min:'minGames',target:'target',rate:'rate',days:'days',role:'role',level:'level'};
+function showBuilder(){
+ const id=Number(byId('rule').value),rule=builder.rules[id],rows=slots.stats?.[mode]||{};
+ for(const field of Object.keys(controls))byId(field+'Field').hidden=!rule.inputs.includes(field);
+ byId('targetLabel').textContent=builder.caption(id,'target');
+ const source=slots[mode][slot]?.[0];
+ byId('generate').disabled=!builder.hasData(id,rows)||(rule.inputs.includes('source')&&!source);
+ byId('builderInfo').textContent=builder.hint(id,rows,source);
+ byId('builderResult').textContent='';
+}
+function chooseCategory(){
+ const category=builder.categories[byId('category').value];
+ populate(byId('rule'),category.ids.map(id=>[id,builder.rules[id].label]));
+ showBuilder();
+}
+populate(byId('category'),builder.categories.map((g,i)=>[i,g.title]));
+populate(byId('role'),Object.entries(builder.roles));
+populate(byId('level'),Object.entries(builder.levels));
+for(const [field,[,value,min,max]] of Object.entries(builder.params)){
+ const input=byId(controls[field]);
+ input.value=String(value);input.min=min;input.max=max;
+}
+byId('category').onchange=chooseCategory;
+byId('rule').onchange=showBuilder;
+chooseCategory();
+byId('generate').onclick=()=>{
+ try{
+  const id=Number(byId('rule').value);
+  const options=Object.fromEntries(Object.entries(controls).map(([field,key])=>[field,byId(key).value]));
+  const selected=p=>ids.filter(key=>p[key]);
+  const used=id===93?slots[mode].flatMap(([,p])=>selected(p)):[];
+  const result=builder.pick(id,options,ids,slots.stats?.[mode]||{},selected(picks),used);
+  add(id===95?'Набор '+(slots[mode].length+1):result.name,Object.fromEntries(result.ids.map(key=>[key,1])));
+  byId('builderResult').textContent='Создан набор «'+slots[mode][slot][0]+'». '+(id===95?'Выбери героев ниже.':'Проверь состав ниже.');
+ }catch(err){byId('builderResult').textContent=err.message}
+};
 try{
  const raw=localStorage.getItem(storeKey);
  if(raw)Object.assign(slots,parseFile(JSON.parse(raw)));
 }catch{byId('storage').textContent='Не удалось загрузить сохранённые наборы.'}
-function change(id,step){picks[id]=((picks[id]||0)+step+4)%4;save();render()}
+function change(id,step){if(!slots[mode].length)add("Набор 1");picks[id]=((picks[id]||0)+step+4)%4;save();render()}
 for(const id of ids){
  const btn=document.createElement('button');btn.id='hero'+id;btn.append(heroes[id],document.createElement('b'));
  btn.onclick=()=>change(id,1);btn.oncontextmenu=e=>{e.preventDefault();change(id,-1)};byId('grid').append(btn)
 }
-defaults.forEach((v,i)=>{const btn=document.createElement('button');btn.textContent='Набор '+(i+1);btn.onclick=()=>{slot=i;load()};byId('tabs').append(btn)});
 function render(){
  byId('status').textContent='';
- Array.from(byId('tabs').children).forEach((btn,i)=>{btn.textContent=slots[mode][i][0];btn.classList.toggle('active',slot===i);btn.setAttribute('aria-pressed',String(slot===i))});
  const groups=[[],[],[],[]];
  for(const id of ids){
   const t=picks[id]||0,btn=byId('hero'+id);groups[t].push(id);btn.dataset.t=t;btn.lastChild.textContent=marks[t];
-  btn.title=heroes[id]+' • '+labels[t];btn.setAttribute('aria-label',btn.title)
+  const pair=slots.stats?.[mode]?.[id];
+  btn.title=heroes[id]+' • '+labels[t]+(pair?' • Победы: '+pair[0]+'/'+pair[1]+' ('+(100*pair[0]/pair[1]).toFixed(1)+'%)':'');btn.setAttribute('aria-label',btn.title)
  }
  const count=ids.length-groups[0].length;
- byId('count').textContent='Выбрано '+count;byId('slot').textContent='№ 0'+(slot+1);byId('groups').replaceChildren();
+ byId('count').textContent='Выбрано '+count;byId('slot').textContent=slots[mode].length?'№ '+(slot+1):'Нет наборов';byId('groups').replaceChildren();
  for(const t of [3,2,1]){
   const el=document.createElement('div'),label=document.createElement('strong');el.className='group';el.dataset.t=t;
   label.textContent=marks[t]+'  '+labels[t];el.append(label,groups[t].map(id=>heroes[id]).join(', ')||'—');byId('groups').append(el)
@@ -144,7 +560,7 @@ function render(){
  byId('download').disabled=byId('copy').disabled=count<3;
  byId('hint').textContent=count<3?'Для примера выбери хотя бы трёх героев.':'';
 }
-byId('mode').onchange=e=>{mode=e.target.value;load()};
+byId('mode').onchange=e=>{request++;mode=e.target.value;slot=0;load()};
 byId('clear').onclick=()=>{if(confirm('Очистить текущий набор в редакторе?')){picks={};save();render()}};
 byId('copy').onclick=async()=>{try{await navigator.clipboard.writeText(lines.join('; '));byId('status').textContent='Скопировано. Вставь в консоль одной строкой.'}catch{byId('preview').parentNode.open=true;const sel=window.getSelection();sel.selectAllChildren(byId('preview'));byId('status').textContent='Скопируй выделенный текст вручную.'}};
 byId('download').onclick=()=>download(name+'.cfg',lines.join('\r\n')+'\r\n');
@@ -152,5 +568,10 @@ function download(filename,content){
  const link=document.createElement('a');link.download=filename;link.href=URL.createObjectURL(new Blob([content],{type:'text/plain'}));
  document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),4000)
 };
-byId('mode').value=mode;load();
+byId('mode').value=mode;
+if(!Object.keys(slots.stats?.[mode]||{}).length){
+ byId('category').value=String(builder.categories.findIndex(g=>g.ids.includes(46)));
+ chooseCategory();
+}
+load();
 </script></html>
