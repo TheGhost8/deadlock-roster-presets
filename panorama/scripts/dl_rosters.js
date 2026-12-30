@@ -1,4 +1,4 @@
-// Loaded only by the roster popup. No polling, simulated clicks or queue events.
+// Only the pre-match roster popup. No input simulation or queue events.
 var DLRPToggleMenu = (function () {
     "use strict";
     const defaults = /*DLRP_DEFAULTS*/null;
@@ -69,14 +69,16 @@ var DLRPToggleMenu = (function () {
         const label = get("HeroRowContainer").FindChildrenWithClassTraverse("ModeTitle")[0];
         const text = normalize(label && label.text);
         if (!text) return "";
-        return Object.keys(modes).find(m => modes[m].slice(2).some(token =>
+        const english = { std: ["deadlock", "playdeadlock"], rank: ["ranked", "playranked"], brawl: ["streetbrawl"] };
+        return Object.keys(modes).find(m => english[m].includes(text) || modes[m].slice(2).some(token =>
             normalize(local("Citadel_RosterMode_" + token)) === text)) || "";
     }
 
     // ID comes from a known localization key, never from card order.
     function scan() {
         const grid = get("RosterHeroes");
-        const cards = grid.FindChildrenWithClassTraverse("HeroCard");
+        // The badge inside each hero also carries the HeroCard class.
+        const cards = grid.FindChildrenWithClassTraverse("HeroCard").filter(c => c.paneltype !== "CitadelHeroBadgeIcon");
         if (!cards.length) throw Error("Нет карточек. Дождись загрузки и повтори.");
         const names = Object.create(null);
         for (const id of Object.keys(heroes)) {
@@ -107,7 +109,15 @@ var DLRPToggleMenu = (function () {
             byId[id] = card;
             if (selected || high || preferred) groups[high ? 2 : preferred ? 1 : 0].push(id);
         }
-        return { byId, groups, random };
+        if (!Object.keys(byId).length) throw Error("Нет распознанных имён HeroName. Карточек: " + cards.length);
+        const banned = Object.keys(byId).filter(id => byId[id].BHasClass("isBanned"));
+        return { byId, groups, random, banned };
+    }
+
+    function checkAvailable(card, id) {
+        if (!card) throw Error("Нет карточки: " + display(id));
+        if (card.enabled === false || ["isBanned", "rankedLocked", "disabled", "prereleaseOnly", "isAssigned"].some(c => card.BHasClass(c)))
+            throw Error("Исключён или недоступен: " + display(id));
     }
 
     // Headers, mode names and any text entered by the player never enter a command.
@@ -117,10 +127,7 @@ var DLRPToggleMenu = (function () {
             for (const id of ids) {
                 if (!/^[1-9][0-9]*$/.test(id) || !heroes[id] || seen[id]) throw Error("Проверь ID в наборе: " + id);
                 seen[id] = true;
-                const card = cards[id];
-                if (!card) throw Error("Нет карточки: " + display(id));
-                if (["isBanned", "rankedLocked", "disabled", "prereleaseOnly"].some(c => card.BHasClass(c)))
-                    throw Error("Исключён или недоступен: " + display(id));
+                checkAvailable(cards[id], id);
             }
         }
         if (Object.keys(seen).length < 3) throw Error("Нужно хотя бы три героя.");
@@ -131,7 +138,7 @@ var DLRPToggleMenu = (function () {
             (suffix, n) => base + suffix + ' "' + groups[n].join(",") + '"'));
     }
 
-    let mode, index, slots, host, initialized = false;
+    let mode, index, slots, host, pending, initialized = false;
     const current = () => slots[mode][index];
     const split = slot => slot.slice(1).map(s => s ? s.split(",") : []);
     function status(text) {
@@ -140,6 +147,7 @@ var DLRPToggleMenu = (function () {
     }
     function safe(fn) {
         return function () {
+            if (pending) return;
             try { fn(); } catch (e) { status(e.message || String(e)); }
         };
     }
@@ -161,7 +169,7 @@ var DLRPToggleMenu = (function () {
                 (groups[n].map(id => heroes[id] ? display(id) : "ID " + id).join(", ") || "—");
         });
         status(!mode ? "Выбери режим, открытый в игре. Вкладки меняют только наборы." :
-            "Режим «" + modes[mode][0] + "». Применение отключит случайный выбор. Исключения сохранятся.");
+            "Режим «" + modes[mode][0] + "». Для проверки одной карточки нажми «Один шаг». Сверни панель для остановки.");
     }
     function button(container, id, labelID, text, click) {
         const panel = $.CreatePanel("Panel", get(container), id);
@@ -199,7 +207,81 @@ var DLRPToggleMenu = (function () {
         const match = !state.random && target.every((g, i) => g.slice().sort().join() === state.groups[i].slice().sort().join());
         status(match ? "Карточки и приоритеты совпадают с набором." :
             "Есть отличия. На экране (обычный / повышенный / максимальный): " +
-            state.groups.map(g => g.join(",") || "—").join(" / ") + (state.random ? " · случайный выбор" : ""));
+            state.groups.map(g => g.map(display).join(", ") || "—").join(" / ") + (state.random ? " · случайный выбор" : ""));
+    }
+
+    // Choose only one transition from the observed state. Keep the existing
+    // roster until all requested heroes are present with the right priorities.
+    const tier = (groups, id) => groups.findIndex(g => g.includes(id)) + 1;
+    function difference(groups, target) {
+        const wanted = target.flat();
+        return wanted.find(id => !tier(groups, id)) ||
+            wanted.find(id => tier(groups, id) !== tier(target, id)) ||
+            groups.flat().find(id => !wanted.includes(id));
+    }
+
+    function liveState(job) {
+        requireMode();
+        if (popup.visible === false || popup.BHasClass("Hidden") || !get("DLRP").BHasClass("Open"))
+            throw Error("Окно выбора закрыто.");
+        if (!detectMode()) throw Error("Режим не распознан. Изменение карточек отключено.");
+        const state = scan();
+        if (state.random) throw Error("Сначала отключи случайный выбор.");
+        validate(job.target, state.byId);
+        for (const id of state.groups.flat()) checkAvailable(state.byId[id], id);
+        return state;
+    }
+
+    function stop(text) {
+        pending = null;
+        status(text);
+    }
+
+    function step(job, state) {
+        const id = difference(state.groups, job.target);
+        if (!id) return stop("Карточки и приоритеты совпадают с набором. Проверь выбор в игре.");
+        const from = tier(state.groups, id), to = tier(job.target, id);
+        const event = from && to ? "HeroCardContextMenu" : "HeroCardActivated";
+        const mark = id + "/" + from;
+        if (job.visited[mark]) throw Error("Повтор состояния " + display(id) + ". Проверь приоритет вручную.");
+        job.visited[mark] = true;
+        status(display(id) + " · " + event + " · " + from + " → " + to);
+
+        // The native panel owns the state. Never set its CSS classes ourselves.
+        // Never repeat an unacknowledged event, even when DispatchEvent returns undefined.
+        $.DispatchEvent(event, state.byId[id]);
+        let checks = 0;
+        function verify() {
+            if (pending !== job) return;
+            if (!popup.IsValid()) { pending = null; return; }
+            try {
+                const next = liveState(job);
+                const after = tier(next.groups, id);
+                const other = g => g.map(ids => ids.filter(x => x !== id).sort().join(",")).join("/");
+                if (other(next.groups) !== other(state.groups) || next.banned.join() !== state.banned.join())
+                    throw Error("Изменились другие карточки или исключения. Проверь выбор вручную.");
+                if (after === from) {
+                    if (++checks < 5) return $.Schedule(0.12, verify);
+                    throw Error(display(id) + " без изменений после " + event + ". Проверь F7.");
+                }
+                if ((to === 0 && after !== 0) || (to !== 0 && after === 0))
+                    throw Error(display(id) + ": неожиданный результат. Проверь карточку.");
+                if (job.single) return stop("Один шаг: " + display(id) + " · " + from + " → " + after + ". Сверь карточку.");
+                step(job, next);
+            } catch (e) { stop("Остановлено. " + (e.message || String(e))); }
+        }
+        $.Schedule(0.12, verify);
+    }
+
+    function apply(single) {
+        requireMode();
+        const job = { single, target: split(current()), visited: Object.create(null) };
+        const state = liveState(job);
+        if (typeof $.Schedule !== "function" || typeof $.DispatchEvent !== "function")
+            throw Error("События Panorama или отложенная проверка недоступны.");
+        pending = job;
+        try { step(job, state); }
+        catch (e) { stop("Остановлено. " + (e.message || String(e))); }
     }
     function presetCommands() {
         requireMode();
@@ -231,11 +313,8 @@ var DLRPToggleMenu = (function () {
         const bind = (id, fn) => get(id).SetPanelEvent("onactivate", safe(fn));
         bind("RPSave", save);
         bind("RPCompare", compare);
-        bind("RPApply", () => {
-            const list = presetCommands();
-            for (const line of list) $.DispatchEvent("CitadelConCommand", line);
-            status("Команды отправлены. Закрой выбор через Esc, открой заново и нажми «Сверить». Не начинай поиск.");
-        });
+        bind("RPStep", () => apply(true));
+        bind("RPApply", () => apply(false));
         bind("RPCommands", () => copy(presetCommands().join("; ")));
         bind("RPExport", () => copy(JSON.stringify(slots)));
         bind("RPCheck", () => {
@@ -249,7 +328,11 @@ var DLRPToggleMenu = (function () {
     }
     return function () {
         const panel = get("DLRP");
-        if (panel.BHasClass("Open")) { panel.RemoveClass("Open"); return; }
+        if (panel.BHasClass("Open")) {
+            pending = null;
+            panel.RemoveClass("Open");
+            return;
+        }
         panel.AddClass("Open");
         safe(() => {
             if (!initialized) init();

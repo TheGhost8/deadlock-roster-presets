@@ -4,7 +4,7 @@
     </Panel>
     <Panel id="DLRPBody">
         <Panel class="RPRow">
-            <Label id="RPTitle" text="Наборы героев" />
+            <Label id="RPTitle" text="Наборы · тест 2" />
             <Panel id="RPModes" class="RPRow" />
         </Panel>
         <Panel id="RPSlots" class="RPRow" />
@@ -21,8 +21,9 @@
         </Panel>
         <Label id="RPStatus" />
         <Panel class="RPRow">
+            <Panel id="RPStep" class="RPButton"><Label text="Один шаг" hittest="false" /></Panel>
             <Panel id="RPExport" class="RPButton"><Label text="Копировать JSON" hittest="false" /></Panel>
-            <Panel id="RPCommands" class="RPButton"><Label text="Копировать команды" hittest="false" /></Panel>
+            <Panel id="RPCommands" class="RPButton"><Label text="Копировать CFG" hittest="false" /></Panel>
             <Panel id="RPCheck" class="RPButton"><Label text="Проверка в F7" hittest="false" /></Panel>
         </Panel>
         <Label id="RPStorage" />
