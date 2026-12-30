@@ -1,8 +1,7 @@
-// Build an overlay using the player's own roster layout. Never write into the game.
+// Build an overlay using the player's own roster layout. Only the installer writes to addons.
 package main
 
 import (
-	"bufio"
 	"bytes"
 	"embed"
 	"encoding/json"
@@ -196,16 +195,7 @@ func run(input, folder string) error {
 			}
 		}
 	}
-	archive, err := vpk.OpenArchive(input)
-	if err != nil {
-		return err
-	}
-	path, _ := panorama.Compiled(layout)
-	original, err := archive.ReadFile(path)
-	if err != nil {
-		return err
-	}
-	xml, err := panorama.Decompile(original)
+	xml, err := gameLayout(input)
 	if err != nil {
 		return err
 	}
@@ -237,32 +227,15 @@ func run(input, folder string) error {
 	return nil
 }
 
-func main() {
-	exe, err := os.Executable()
+func gameLayout(input string) (string, error) {
+	archive, err := vpk.OpenArchive(input)
 	if err != nil {
-		panic(err)
+		return "", err
 	}
-	reader := bufio.NewReader(os.Stdin)
-	var input string
-	if len(os.Args) > 1 {
-		input = os.Args[1]
-	} else {
-		fmt.Println("Drop the Deadlock folder here and press Enter:")
-		input, _ = reader.ReadString('\n')
-	}
-	input = strings.Trim(strings.TrimSpace(input), `"`)
-	if input == "" {
-		return
-	}
-	err = run(input, filepath.Dir(exe))
+	path, _ := panorama.Compiled(layout)
+	original, err := archive.ReadFile(path)
 	if err != nil {
-		fmt.Println("ERROR:", err)
+		return "", err
 	}
-	if len(os.Args) == 1 {
-		fmt.Println("Press Enter to close.")
-		reader.ReadString('\n')
-	}
-	if err != nil {
-		os.Exit(1)
-	}
+	return panorama.Decompile(original)
 }

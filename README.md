@@ -1,18 +1,26 @@
 # Deadlock · Наборы героев
 
-**[Скачать архив для Windows x64](https://github.com/TheGhost8/deadlock-roster-presets/raw/refs/heads/main/DeadlockRosterPresets-Windows.zip)** · Внутри есть сборщик VPK, автономный редактор и примеры CFG.
+**[Скачать InstallRoster.exe для Windows x64](https://github.com/TheGhost8/deadlock-roster-presets/raw/refs/heads/main/InstallRoster.exe)**
+
+Закрой Deadlock, запусти скачанный файл и нажми **Да**. После сообщения «Готово» открой игру и нажми **Наборы героев** на экране выбора. Распаковывать архив, копировать VPK и вручную править `gameinfo.gi` при этом не нужно. Если папка не определилась или найдено несколько копий игры, выбери папку `Deadlock` в окне установщика.
 
 Мод Panorama для выбора героев перед поиском матча. Выбери набор, посмотри героев и приоритеты, затем нажми **Применить**. Просмотр, создание и удаление наборов не меняют карточки в игре. Мод не запускает поиск матча.
 
 **После установки всё управление доступно в игре.** Открой **Наборы героев → Конструктор → Обновить статистику**. Проверь код друга. Если поле пустое, введи числовой код из своего профиля Deadlock прямо в игре. Для обычной работы открывать `Presets.html`, скачивать JSON и пересобирать мод после матчей не требуется.
 
-**Обновление со старой версии.** Если хочешь сохранить ранее созданные наборы, до закрытия игры скопируй JSON кнопкой экспорта и положи `presets.json` рядом с новым EXE. Поддерживаются файлы с шестью слотами. Закрой Deadlock, один раз собери VPK новым `BuildRoster.exe` и замени только прежнюю копию мода в `addons`. Если мод уже работал, повторно менять `gameinfo.gi` не требуется.
+**Обновление.** Скачай свежий установщик и запусти его с закрытой игрой. Он найдёт прежний VPK нашего мода в папке `addons`, сохранит его номер и перенесёт встроенные наборы. Если Steam восстановил оригинальный `gameinfo.gi`, запусти установщик повторно. При наличии изменений только в памяти старой версии экспортируй их до закрытия игры. Для импорта личного `presets.json` используй ручной сборщик ниже.
+
+**Резервные копии.** Перед заменой файлов установщик сохраняет их в отдельной папке внутри `%LOCALAPPDATA%\DeadlockRosterPresets\Backups`. Путь к копии появится в окне завершения. Основной архив игры остаётся без изменений. Если обнаружены два экземпляра мода или конфликт с другим модом выбора героев, установка останавливается. Установщик не подписан цифровой подписью.
 
 **Тестовая версия.** Обмен между игровой панелью и служебной страницей проверен на имитации Panorama. Работу встроенного браузера, распознавание игрока и сохранение после полного выхода нужно подтвердить в клиенте Deadlock.
 
 **Тестируй вне очереди.** Нет подтверждения, что Valve одобрила мод. Отсутствие санкций гарантировать нельзя.
 
-## Установка на Windows x64
+## Ручная установка и менеджеры модов
+
+Этот вариант нужен для личного JSON или установки через менеджер. Если запустил `InstallRoster.exe` и получил сообщение об успешной установке, пропусти этот раздел.
+
+[Скачать полный архив для Windows x64](https://github.com/TheGhost8/deadlock-roster-presets/raw/refs/heads/main/DeadlockRosterPresets-Windows.zip)
 
 1. Распакуй архив в отдельную папку вне игры. Закрой Deadlock. В Steam открой локальные файлы Deadlock.
 2. Запусти `BuildRoster.exe`. Перетащи папку Deadlock в появившееся окно или вставь полный путь и нажми Enter. Подойдёт и путь до `Deadlock\game\citadel\pak01_dir.vpk` на месте установки игры. Рядом с архивом игры должны оставаться его нумерованные части.
@@ -101,4 +109,6 @@ Game    citadel
 
 После изменения `panorama/scripts/selection.js` обнови автономный редактор и файл `docs/metrics.js` командой `node tools/sync-editor.js`. Запусти `go test ./...` и `node --test tests/*.test.js`. Переменная окружения `ROSTER_XML` позволяет проверить сборку на распакованном XML конкретной версии игры. Команда для кросс-сборки из macOS или Linux — `CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/BuildRoster.exe .`.
 
-Сборщик использует только библиотеки [Modlock](https://pkg.go.dev/github.com/paralin/modlock/source2/panorama) для форматов ресурсов и VPK. Ориентиры для совместимости — [разметка выбора](https://github.com/SteamTracking/GameTracking-Deadlock/blob/7710b45d095368535a94595755d14ae212893aba/game/citadel/pak01_dir/panorama/layout/popups/citadel_popup_roster_select.xml), [классы карточек](https://github.com/SteamTracking/GameTracking-Deadlock/blob/7710b45d095368535a94595755d14ae212893aba/game/citadel/pak01_dir/panorama/styles/citadel_hero_card.css), [переменные](https://github.com/SteamTracking/GameTracking-Deadlock/blob/7710b45d095368535a94595755d14ae212893aba/DumpSource2/convars.txt) и [неофициальные типы Panorama](https://github.com/Tangerie/deadlock_mods/blob/5b1cdf2475c92eb81c756901a585172d7b16a9f2/types/panorama.d.ts).
+Установщик собирается командой `CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -buildvcs=false -tags setup -trimpath -ldflags="-s -w -H=windowsgui" -o InstallRoster.exe .`. Для проверки установки можно задать переменные `GAMEINFO_GI` и `LEGACY_VPK` с путями к файлу игры и VPK предыдущей версии. Тесты работают на копиях во временных папках.
+
+Сборщик использует библиотеки [Modlock](https://pkg.go.dev/github.com/paralin/modlock/source2/panorama) для форматов ресурсов и VPK. Ориентиры для совместимости — [разметка выбора](https://github.com/SteamTracking/GameTracking-Deadlock/blob/7710b45d095368535a94595755d14ae212893aba/game/citadel/pak01_dir/panorama/layout/popups/citadel_popup_roster_select.xml), [классы карточек](https://github.com/SteamTracking/GameTracking-Deadlock/blob/7710b45d095368535a94595755d14ae212893aba/game/citadel/pak01_dir/panorama/styles/citadel_hero_card.css), [переменные](https://github.com/SteamTracking/GameTracking-Deadlock/blob/7710b45d095368535a94595755d14ae212893aba/DumpSource2/convars.txt) и [неофициальные типы Panorama](https://github.com/Tangerie/deadlock_mods/blob/5b1cdf2475c92eb81c756901a585172d7b16a9f2/types/panorama.d.ts).
