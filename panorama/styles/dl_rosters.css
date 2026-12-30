@@ -1,0 +1,77 @@
+#DLRP {
+    margin-left: 60px;
+    margin-top: 8px;
+    z-index: 100;
+    flow-children: down;
+}
+.SelectingSingleHero #DLRP, .gRosterScreenshotMode #DLRP, #DLRPBody {
+    visibility: collapse;
+}
+#DLRP.Open #DLRPBody {
+    visibility: visible;
+}
+#DLRPBody {
+    flow-children: down;
+    width: 798px;
+    padding: 18px 20px;
+    background-color: #111c1bfc;
+    border: 1px solid #536e61;
+    border-radius: 6px;
+    box-shadow: 0px 6px 24px 2px #000000aa;
+}
+#DLRP Label, #RPName {
+    color: #eee7d8;
+    font-size: 19px;
+    font-family: block;
+    vertical-align: middle;
+}
+#DLRP .RPRow { flow-children: right; }
+#DLRP .RPButton {
+    background-color: #293c39;
+    border: 1px solid #486057;
+    border-radius: 4px;
+    height: 40px;
+    min-width: 90px;
+    margin-right: 6px;
+    padding: 0px 14px;
+}
+#DLRP .RPButton Label {
+    horizontal-align: center;
+    font-weight: bold;
+    text-overflow: shrink;
+    white-space: nowrap;
+}
+#DLRP .RPButton:hover { background-color: #456458; }
+#DLRP .RPButton.Active, #DLRP #RPApply { background-color: #a4e2bf; }
+#DLRP .Active Label, #DLRP #RPApply Label { color: #11221e; }
+#DLRP #RPApply:hover { background-color: #d3ffe1; }
+#DLRP #DLRPToggle {
+    height: 36px;
+    margin-bottom: 4px;
+    background-color: #1c332d;
+}
+#DLRP #DLRPToggle:hover { background-color: #395c4f; }
+#DLRP #RPTitle { font-family: oracle; font-size: 30px; width: 305px; }
+#RPSlots { margin-top: 16px; }
+#DLRP #RPSlots .RPButton { width: 120px; padding: 0px 5px; }
+#RPSummary {
+    width: 100%;
+    margin: 14px 0px;
+    flow-children: down;
+    background-color: #0c1514;
+    padding: 10px 14px;
+}
+#DLRP #RPSummary Label { max-height: 78px; margin: 3px 0px; }
+#DLRP #RPHigh { color: #d8b7ff; }
+#DLRP #RPPreferred { color: #f3cb76; }
+#DLRP #RPNormal { color: #a4e2bf; }
+#DLRP #RPName {
+    width: 230px;
+    height: 40px;
+    margin-right: 10px;
+    padding: 6px 10px;
+    background-color: #0c1514;
+    border: 1px solid #597267;
+}
+#DLRP #RPStatus { margin: 12px 0px; min-height: 48px; color: #f0d7aa; }
+#DLRP #RPStorage { margin-top: 12px; color: #b0c5ba; font-size: 16px; }

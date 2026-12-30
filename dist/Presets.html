@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deadlock • Наборы героев</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:32px 4vw;max-width:1320px;background:#131819;color:#eee8da;font:15px/1.5 system-ui,sans-serif}
+header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font: bold clamp(32px,5vw,56px)/1.1 Georgia,serif;margin:5px 0 15px;letter-spacing:-.03em}
+h2{font: bold 23px Georgia;margin:0 0 10px}p{margin:9px 0;color:#b5c2bc}small,.rubric{color:#8edfc1;font:bold 12px monospace;letter-spacing:.13em}
+button,select,input{font:inherit;background:#222b2c;color:inherit;border:1px solid #425151;border-radius:6px;padding:10px 14px;cursor:pointer}
+button:hover:not(:disabled),button:focus-visible,select:hover{border-color:#a6e8cd}button:disabled{opacity:.42;cursor:default}
+nav{justify-content:start;padding:16px 0;border-block:1px solid #34413f;margin:6px 0 22px}
+nav button.active,#download{background:#a1e2c6;color:#10231b;border-color:#a1e2c6;font-weight:700}
+main{display:grid;grid-template-columns:1fr 340px;gap:26px;align-items:start}
+#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:7px;margin:17px 0}
+#grid button{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:11px 10px;font-size:14px}
+b{font-family:monospace;font-size:16px;line-height:1.2}
+[data-t="0"] b{color:#70827e}
+[data-t="1"]{color:#97dfc1;border-color:#4e947a;background:#1a332b}
+[data-t="2"]{color:#f3cf86;border-color:#a58a4c;background:#3a3122}
+[data-t="3"]{color:#e1c0ff;border-color:#9c79bc;background:#34273e}
+aside{padding:21px;border-radius:10px;border:1px solid #495653;background:#1d2525;position:sticky;top:15px}
+.group{margin:10px 0;border-left:3px solid;padding:7px 12px;overflow-wrap:anywhere}
+.group strong{font-size:12px;display:block;margin-bottom:3px}
+code,pre{color:#a1e2c6;overflow-wrap:anywhere;white-space:pre-wrap}pre{padding:12px;background:#101516;border-radius:6px;font-size:12px;user-select:all;line-height:1.7}
+aside button{width:100%;margin:4px 0}aside p,footer,details{font-size:13px}summary{cursor:pointer}details{margin-top:16px}footer{margin-top:18px;border-top:1px solid #34413f;padding:12px 0;color:#b5c2bc}
+#hint{color:#f3cf86}#clear{font-size:13px;padding:6px 12px}a{color:#a1e2c6}
+@media(max-width:850px){main{grid-template-columns:1fr}aside{position:static}body{padding:20px 14px}#grid{grid-template-columns:repeat(auto-fit,minmax(142px,1fr))}}
+</style>
+<header><div><div class="rubric">DEADLOCK &nbsp; / &nbsp; ROSTER PRESETS</div><h1>Наборы героев</h1></div>
+<select id="mode" aria-label="Режим"><option value="std">Обычный матч</option><option value="rank">Рейтинговый матч</option><option value="brawl">Уличная драка</option></select></header>
+<nav id="tabs" aria-label="Слоты"></nav>
+<div class="row" style="margin-bottom:20px">
+<label>Название <input id="title" maxlength="20"></label>
+<div><button id="import">Загрузить JSON</button>
+<input id="file" type="file" accept=".json" hidden>
+<button id="export">Скачать presets.json</button></div></div>
+<main><section><div class="row"><h2>Выбор героев</h2><button id="clear">Очистить набор</button></div>
+<p>ЛКМ меняет приоритет по кругу, ПКМ — в обратную сторону.</p>
+<div id="grid"></div><p id="storage"></p></section>
+<aside><div class="row"><h2 id="count"></h2><small id="slot"></small></div>
+<div id="groups"></div><p id="hint" role="status"></p>
+<button id="download">Скачать CFG</button><button id="copy">Скопировать команды</button>
+<p id="status" role="status"></p>
+<details><summary>Посмотреть команды</summary><pre id="preview"></pre></details>
+<p>Перед первым применением запиши исходный выбор и приоритеты. Набор отключает случайный выбор и сохраняет действующие исключения. Проверь, что среди выбранных нет исключённых героев.</p>
+<p>Помести скачанный файл в <code>Deadlock\game\citadel\cfg</code>. В убежище закрой выбор героев, нажми F7 и введи <code id="exec"></code>. Либо вставь скопированные команды без файла.</p>
+<p>Открой выбор заново и проверь результат до поиска матча. Обновление меню в игре не проверено.</p></aside></main>
+<footer>Файл presets.json содержит все 18 слотов. Положи его рядом с BuildRoster.exe до сборки VPK. &nbsp; · &nbsp; <a href="https://deadlock.wiki/Module:HeroesByRelease">ID героев</a> &nbsp; · &nbsp; <a href="https://deadlockconfig.com/docs/cvars/">Консольные переменные</a></footer>
+<script>
+'use strict';
+const heroes={6:'Abrams',15:'Bebop',11:'Dynamo',17:'Grey Talon',13:'Haze',1:'Infernus',20:'Ivy',12:'Kelvin',4:'Lady Geist',31:'Lash',8:'McGinnis',18:'Mo & Krill',10:'Paradox',50:'Pocket',2:'Seven',3:'Vindicta',25:'Warden',7:'Wraith',27:'Yamato',35:'Viscous',19:'Shiv',52:'Mirage',16:'Calico',14:'Holliday',60:'Sinclair',58:'Vyper',63:'Mina',72:'Billy',69:'The Doorman',67:'Paige',64:'Drifter',66:'Victor',79:'Rem',76:'Graves',80:'Silver',65:'Venator',81:'Celeste',77:'Apollo',84:'Rat King',88:'Baba',85:'Solomon',78:'Deadman Danny',86:'Violet',87:'Nurse Harrow'};
+const byId=id=>document.getElementById(id), ids=Object.keys(heroes).sort((a,b)=>heroes[a].localeCompare(heroes[b],'en'));
+const modes={std:'citadel_hero_roster',rank:'citadel_ranked_hero_roster',brawl:'citadel_brawl_hero_roster'};
+const defaults=[{7:3,13:2,1:1},{6:3,18:2,31:1},{20:3,12:2,11:1},{},{},{}];
+const labels=['Вне набора','Обычный','Приоритет','Высокий приоритет'],marks=['−','✓','↑','↑↑'];
+const titles=['Стрелки','Танки','Поддержка','Набор 4','Набор 5','Набор 6'];
+const titleOK=s=>typeof s==='string' && s.trim() && /^[a-zA-Zа-яА-ЯёЁ0-9 ._+&-]{1,20}$/.test(s);
+const slots=Object.fromEntries(Object.keys(modes).map(m=>[m,defaults.map((d,i)=>[titles[i],{...d}])]));
+const storeKey='dlrp-all-v1';
+function parseFile(raw) {
+ const result={};
+ for(const m of Object.keys(modes)){
+  if(!Array.isArray(raw[m]) || raw[m].length!==6)throw Error('Нужно шесть слотов в каждом режиме.');
+  result[m]=raw[m].map(s=>{
+   if(!Array.isArray(s)||s.length!==4||!titleOK(s[0]))throw Error('Проверь названия слотов.');
+   const p={};
+   for(let i=1;i<=3;i++){
+    if(typeof s[i]!=='string')throw Error('Неверная группа героев.');
+    for(const id of s[i]?s[i].split(','):[]){
+     if(!ids.includes(id)||p[id])throw Error('Неизвестный или повторный ID '+id);
+     p[id]=i;
+    }
+   }
+   return [s[0],p];
+  });
+ }
+ return result;
+}
+function serialize(validate=false){
+ const result={};
+ for(const m of Object.keys(modes)){
+  result[m]=slots[m].map(([title,p])=>{
+   const selected=ids.filter(id=>p[id]);
+   if(validate&&selected.length&&selected.length<3)throw Error(m+' / '+title+' — выбери хотя бы трёх героев или очисти слот.');
+   return [title,...[1,2,3].map(n=>selected.filter(id=>p[id]===n).join(','))];
+  });
+ }
+ return JSON.stringify(result,null,2);
+}
+let slot=0,mode='std',picks={},lines=[],name='';
+function load(){
+ picks=slots[mode][slot][1];
+ byId('title').value=slots[mode][slot][0];
+ render();
+}
+function save(){
+ slots[mode][slot][1]=picks;
+ try{localStorage.setItem(storeKey,serialize());byId('storage').textContent='Наборы сохранены в браузере.'}
+ catch{byId('storage').textContent='Хранилище браузера недоступно. Скачай JSON перед закрытием.'}
+}
+byId('title').onchange=e=>{
+ const value=e.target.value.trim();
+ if(!titleOK(value)){alert('Введи до 20 букв, цифр или знаков . _ + & -');load();return}
+ slots[mode][slot][0]=value;save();load();
+};
+byId('import').onclick=()=>byId('file').click();
+byId('file').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{
+  const loaded=parseFile(JSON.parse(await file.text()));
+  if(confirm('Заменить все слоты редактора наборами из файла?')){Object.assign(slots,loaded);load();save()}
+ }catch(err){alert(err.message)}
+ e.target.value='';
+};
+byId('export').onclick=()=>{try{download('presets.json',serialize(true))}catch(err){alert(err.message)}};
+try{
+ const raw=localStorage.getItem(storeKey);
+ if(raw)Object.assign(slots,parseFile(JSON.parse(raw)));
+}catch{byId('storage').textContent='Не удалось загрузить сохранённые наборы.'}
+function change(id,step){picks[id]=((picks[id]||0)+step+4)%4;save();render()}
+for(const id of ids){
+ const btn=document.createElement('button');btn.id='hero'+id;btn.append(heroes[id],document.createElement('b'));
+ btn.onclick=()=>change(id,1);btn.oncontextmenu=e=>{e.preventDefault();change(id,-1)};byId('grid').append(btn)
+}
+defaults.forEach((v,i)=>{const btn=document.createElement('button');btn.textContent='Набор '+(i+1);btn.onclick=()=>{slot=i;load()};byId('tabs').append(btn)});
+function render(){
+ byId('status').textContent='';
+ Array.from(byId('tabs').children).forEach((btn,i)=>{btn.textContent=slots[mode][i][0];btn.classList.toggle('active',slot===i);btn.setAttribute('aria-pressed',String(slot===i))});
+ const groups=[[],[],[],[]];
+ for(const id of ids){
+  const t=picks[id]||0,btn=byId('hero'+id);groups[t].push(id);btn.dataset.t=t;btn.lastChild.textContent=marks[t];
+  btn.title=heroes[id]+' • '+labels[t];btn.setAttribute('aria-label',btn.title)
+ }
+ const count=ids.length-groups[0].length;
+ byId('count').textContent='Выбрано '+count;byId('slot').textContent='№ 0'+(slot+1);byId('groups').replaceChildren();
+ for(const t of [3,2,1]){
+  const el=document.createElement('div'),label=document.createElement('strong');el.className='group';el.dataset.t=t;
+  label.textContent=marks[t]+'  '+labels[t];el.append(label,groups[t].map(id=>heroes[id]).join(', ')||'—');byId('groups').append(el)
+ }
+ const base=modes[mode];lines=[base+'_random 0',...['','_preferred','_high_priority'].map((suffix,i)=>base+suffix+' "'+groups[i+1].join(',')+'"')];
+ name='dl_'+mode+(slot+1);
+ byId('exec').textContent='exec '+name;byId('preview').textContent=lines.join('; ');
+ byId('download').textContent='Скачать '+name+'.cfg';
+ byId('download').disabled=byId('copy').disabled=count<3;
+ byId('hint').textContent=count<3?'Для примера выбери хотя бы трёх героев.':'';
+}
+byId('mode').onchange=e=>{mode=e.target.value;load()};
+byId('clear').onclick=()=>{if(confirm('Очистить текущий набор в редакторе?')){picks={};save();render()}};
+byId('copy').onclick=async()=>{try{await navigator.clipboard.writeText(lines.join('; '));byId('status').textContent='Скопировано. Вставь в консоль одной строкой.'}catch{byId('preview').parentNode.open=true;const sel=window.getSelection();sel.selectAllChildren(byId('preview'));byId('status').textContent='Скопируй выделенный текст вручную.'}};
+byId('download').onclick=()=>download(name+'.cfg',lines.join('\r\n')+'\r\n');
+function download(filename,content){
+ const link=document.createElement('a');link.download=filename;link.href=URL.createObjectURL(new Blob([content],{type:'text/plain'}));
+ document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),4000)
+};
+byId('mode').value=mode;load();
+</script></html>

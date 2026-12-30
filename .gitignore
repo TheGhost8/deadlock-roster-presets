@@ -1,0 +1,12 @@
+.DS_Store
+Thumbs.db
+.gh-config/
+.env
+.env.*
+/dist/BuildRoster.exe
+/dist/README.md
+/dist/presets.json
+/presets.json
+*.vpk
+/deadlock-roster-presets
+/deadlock-roster-presets.exe

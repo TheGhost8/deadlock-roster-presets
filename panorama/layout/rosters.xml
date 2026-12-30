@@ -1,0 +1,30 @@
+<Panel id="DLRP" hittest="false">
+    <Panel id="DLRPToggle" class="RPButton" onactivate="DLRPToggleMenu()">
+        <Label text="Наборы героев" hittest="false" />
+    </Panel>
+    <Panel id="DLRPBody">
+        <Panel class="RPRow">
+            <Label id="RPTitle" text="Наборы героев" />
+            <Panel id="RPModes" class="RPRow" />
+        </Panel>
+        <Panel id="RPSlots" class="RPRow" />
+        <Panel id="RPSummary">
+            <Label id="RPHigh" />
+            <Label id="RPPreferred" />
+            <Label id="RPNormal" />
+        </Panel>
+        <Panel class="RPRow">
+            <TextEntry id="RPName" maxchars="20" />
+            <Panel id="RPSave" class="RPButton"><Label text="Сохранить текущий" hittest="false" /></Panel>
+            <Panel id="RPCompare" class="RPButton"><Label text="Сверить" hittest="false" /></Panel>
+            <Panel id="RPApply" class="RPButton"><Label text="Применить" hittest="false" /></Panel>
+        </Panel>
+        <Label id="RPStatus" />
+        <Panel class="RPRow">
+            <Panel id="RPExport" class="RPButton"><Label text="Копировать JSON" hittest="false" /></Panel>
+            <Panel id="RPCommands" class="RPButton"><Label text="Копировать команды" hittest="false" /></Panel>
+            <Panel id="RPCheck" class="RPButton"><Label text="Проверка в F7" hittest="false" /></Panel>
+        </Panel>
+        <Label id="RPStorage" />
+    </Panel>
+</Panel>
